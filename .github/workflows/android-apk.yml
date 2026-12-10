@@ -1,0 +1,41 @@
+name: Gerar APK EcoBichos
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+ njobs:
+  build-apk:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Baixar código
+        uses: actions/checkout@v4
+      - name: Configurar Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Configurar Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Configurar Android SDK
+        uses: android-actions/setup-android@v3
+      - name: Instalar dependências
+        run: npm install
+      - name: Criar projeto Android
+        run: npx cap add android
+      - name: Sincronizar jogo offline
+        run: npx cap sync android
+      - name: Compilar APK de instalação
+        run: cd android && ./gradlew assembleDebug
+      - name: Publicar APK como artefato
+        uses: actions/upload-artifact@v4
+        with:
+          name: EcoBichos-APK
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 30
