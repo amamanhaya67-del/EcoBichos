@@ -1,0 +1,31 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Fredoka", ui-rounded, "Trebuchet MS", sans-serif;
+  --color-ink: #1a2330;
+  --color-foam: #f6f1e6;
+  --color-banana: #f0b429;
+  --color-banana-deep: #8a5604;
+  --color-sky: #6eb6ea;
+  --color-sky-deep: #1d4e89;
+  --color-dirt: #6a4328;
+  --color-mud: #e7c09a;
+  --color-heart: #d4534a;
+  --radius-card: 1.5rem;
+}
+
+@layer base {
+  button:not(:disabled),
+  [role="button"]:not(:disabled) {
+    cursor: pointer;
+  }
+
+  html,
+  body {
+    height: 100%;
+    overflow: hidden;
+    background: var(--color-sky-deep);
+    color: var(--color-foam);
+    font-weight: 500;
+  }
+}
