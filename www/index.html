@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#123d62"><title>EcoBichos</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#123d62;color:#fff;font-family:system-ui,-apple-system,Segoe UI,sans-serif;touch-action:none}#game{display:block;width:100vw;height:100dvh}.hud{position:fixed;inset:env(safe-area-inset-top) 0 auto;display:flex;justify-content:space-between;padding:12px 15px;font-weight:800;text-shadow:0 2px 3px #1238;pointer-events:none}.panel{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:20px;background:#092b4dcc}.card{width:min(440px,100%);max-height:90dvh;overflow:auto;background:#f5f0df;color:#17334a;border:4px solid #f5bd36;border-radius:26px;padding:22px;text-align:center;box-shadow:0 12px 35px #0018}.card h1{font-size:clamp(32px,9vw,48px);margin:0;color:#14517b}.card p{line-height:1.35}.animals{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:16px 0}.animal{border:2px solid #b7cbd4;background:#fff;border-radius:14px;padding:9px 3px;color:#17334a;font-weight:700;font-size:12px}.animal.active{border-color:#f0ad20;background:#fff1c7}.animal b{display:block;font-size:30px}.btn{border:0;border-radius:16px;background:#f0b429;color:#17334a;font-weight:900;font-size:18px;padding:13px 24px;width:100%;margin-top:8px}.small{font-size:13px;opacity:.8}.hidden{display:none!important}.controls{position:fixed;bottom:calc(12px + env(safe-area-inset-bottom));left:0;right:0;display:flex;justify-content:space-between;padding:0 18px;pointer-events:none}.ctrl{pointer-events:auto;border:2px solid #fff8;background:#123d62bb;color:white;border-radius:50%;width:58px;height:58px;font-size:26px;font-weight:900}
+</style></head>
+<body>
+<canvas id="game"></canvas>
+<div class="hud"><span id="score">⭐ 0</span><span id="wave">🌿 Onda 1</span><span id="lives">❤️❤️❤️</span></div>
+<div class="panel" id="menu"><div class="card"><h1>🌎 EcoBichos</h1><p>Defenda a natureza! Desvie do lixo que cai e ajude os bichos a limpar o planeta.</p><div class="animals" id="animals"></div><p class="small">Arraste o dedo para mover. Os disparos são automáticos. Jogo 100% offline.</p><button class="btn" id="start">JOGAR</button><p class="small" id="best"></p></div></div>
+<div class="panel hidden" id="end"><div class="card"><h1 id="endtitle">Fim de jogo!</h1><p id="result"></p><button class="btn" id="again">JOGAR NOVAMENTE</button><button class="btn" id="back" style="background:#dce7e9">TROCAR ANIMAL</button></div></div>
+<div class="controls"><button class="ctrl" id="left">◀</button><button class="ctrl" id="right">▶</button></div>
+<script>
+(()=>{
+const animals=[['🐱','Gato branco'],['🐰','Coelho branco'],['🦆','Pato estiloso'],['🐷','Porco rosa'],['🐵','Macaco branco'],['🐧','Pinguim'],['🐻‍❄️','Urso polar'],['🐒','Lêmure branco'],['🐶','Cachorro branco']];
+let chosen=0,playing=false,score=0,lives=3,wave=1,playerX=0,last=0,spawn=0,shot=0,items=[],shots=[],keys={};let best=+(localStorage.getItem('ecoBest')||0);
+const c=document.querySelector('#game'),ctx=c.getContext('2d'),menu=document.querySelector('#menu'),end=document.querySelector('#end');
+const $=id=>document.getElementById(id);
+function resize(){c.width=innerWidth*devicePixelRatio;c.height=innerHeight*devicePixelRatio;ctx.setTransform(devicePixelRatio,0,0,devicePixelRatio,0,0);if(!playerX)playerX=innerWidth/2}
+addEventListener('resize',resize);resize();
+$('animals').innerHTML=animals.map((a,i)=>'<button class="animal '+(i===chosen?'active':'')+'" data-i="'+i+'"><b>'+a[0]+'</b>'+a[1]+'</button>').join('');
+$('animals').addEventListener('click',e=>{const b=e.target.closest('[data-i]');if(!b)return;chosen=+b.dataset.i;document.querySelectorAll('.animal').forEach((x,i)=>x.classList.toggle('active',i===chosen))});
+$('best').textContent='Seu recorde: '+best+' pontos';
+function start(){score=0;lives=3;wave=1;items=[];shots=[];spawn=0;shot=0;playerX=innerWidth/2;playing=true;menu.classList.add('hidden');end.classList.add('hidden');hud();last=performance.now();requestAnimationFrame(loop)}
+$('start').onclick=start;$('again').onclick=start;$('back').onclick=()=>{end.classList.add('hidden');menu.classList.remove('hidden')};
+function hud(){$('score').textContent='⭐ '+score;$('wave').textContent='🌿 Onda '+wave;$('lives').textContent='❤️'.repeat(lives)+'🖤'.repeat(3-lives)}
+function loop(t){if(!playing)return;let dt=Math.min((t-last)/1000,.04);last=t;update(dt);draw(t);if(playing)requestAnimationFrame(loop)}
+function update(dt){let speed=310;if(keys.left)playerX-=speed*dt;if(keys.right)playerX+=speed*dt;playerX=Math.max(28,Math.min(innerWidth-28,playerX));spawn-=dt;shot-=dt;if(spawn<=0){items.push({x:24+Math.random()*(innerWidth-48),y:-30,r:15+Math.random()*9,v:100+wave*13,emoji:['🧴','🥫','📦','🛍️','🍌','🫙'][Math.floor(Math.random()*6)]});spawn=Math.max(.28,1.05-wave*.07)}if(shot<=0){shots.push({x:playerX,y:innerHeight-94,v:540});shot=.32}for(const s of shots)s.y-=s.v*dt;for(const a of items)a.y+=a.v*dt;
+for(let i=items.length-1;i>=0;i--){let a=items[i],hit=false;for(let j=shots.length-1;j>=0;j--){let s=shots[j];if(Math.hypot(a.x-s.x,a.y-s.y)<a.r+7){shots.splice(j,1);hit=true;break}}if(hit){items.splice(i,1);score+=10;continue}if(a.y>innerHeight-78&&Math.abs(a.x-playerX)<a.r+22){items.splice(i,1);lives--;if(lives<=0){finish(false);return}}else if(a.y>innerHeight+30)items.splice(i,1)}
+shots=shots.filter(s=>s.y>-20);wave=1+Math.floor(score/180);hud()}
+function finish(win){playing=false;best=Math.max(best,score);localStorage.setItem('ecoBest',best);$('endtitle').textContent=win?'Natureza protegida!':'Fim de jogo';$('result').textContent='Você fez '+score+' pontos. Recorde: '+best+'.';end.classList.remove('hidden')}
+function draw(t){let w=innerWidth,h=innerHeight;ctx.clearRect(0,0,w,h);let g=ctx.createLinearGradient(0,0,0,h);g.addColorStop(0,'#62b9e9');g.addColorStop(1,'#b5e7d0');ctx.fillStyle=g;ctx.fillRect(0,0,w,h);ctx.fillStyle='#398a55';ctx.fillRect(0,h-48,w,48);ctx.fillStyle='#8bcf77';for(let x=0;x<w;x+=35)ctx.fillRect(x,h-48,18,5);
+ctx.font='30px system-ui';ctx.textAlign='center';for(const a of items)ctx.fillText(a.emoji,a.x,a.y);ctx.fillStyle='#fff';for(const s of shots){ctx.beginPath();ctx.arc(s.x,s.y,5,0,7);ctx.fill()}
+ctx.font='48px system-ui';ctx.fillText(animals[chosen][0],playerX,h-54);if(chosen===2){ctx.font='18px system-ui';ctx.fillText('🕶️',playerX,h-70)}
+ctx.font='13px system-ui';ctx.fillStyle='#17465d';ctx.fillText('ECOBICHOS • LIMPE O PLANETA',w/2,Math.max(24,h-12))}
+let pointer=false;c.addEventListener('pointerdown',e=>{pointer=true;playerX=e.clientX});c.addEventListener('pointermove',e=>{if(pointer&&playing)playerX=e.clientX});addEventListener('pointerup',()=>pointer=false);
+$('left').onpointerdown=()=>keys.left=true;$('right').onpointerdown=()=>keys.right=true;for(const id of ['left','right'])$(id).onpointerup=$(''+id).onpointerleave=()=>keys[id]=false;
+addEventListener('keydown',e=>{if(e.key==='ArrowLeft'||e.key==='a')keys.left=true;if(e.key==='ArrowRight'||e.key==='d')keys.right=true});addEventListener('keyup',e=>{if(e.key==='ArrowLeft'||e.key==='a')keys.left=false;if(e.key==='ArrowRight'||e.key==='d')keys.right=false});
+draw(0);
+})();
+</script></body></html>
