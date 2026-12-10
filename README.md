@@ -1,10 +1,13 @@
 # EcoBichos
 
-Jogo arcade educativo de defesa da natureza.
+APK Android independente do arcade original (Bicharada). O jogo dentro do aplicativo é o mesmo: nove animais desenhados no canvas, lixo reciclável, disparo automático, superataques, ondas, chefões, loja, recordes e som sintetizado. Nada é baixado em tempo de execução.
 
-## Android
+O nome na gaveta do Android é EcoBichos. A tela do jogo continua Bicharada.
 
-O projeto gera um APK Android independente usando Capacitor e GitHub Actions. O jogo é empacotado localmente no APK e pode ser jogado sem internet. O APK de teste é publicado como artefato da execução **Gerar APK EcoBichos**.
+## O que ficou de fora de propósito
 
+Servidor, login, banco e o site do construtor não entram no APK. O progresso fica no aparelho (`localStorage`). Sem internet o jogo abre do pacote local.
 
-Build Android: workflow sem etapa `setup-android`; usa o SDK pré-instalado no runner e instala platform-tools, Android 35 e build-tools 35 via sdkmanager.
+## APK
+
+Cada push na branch `main` dispara o workflow **Gerar APK EcoBichos**. O arquivo instalável sai como artefato `EcoBichos-APK` (`app-debug.apk`).
