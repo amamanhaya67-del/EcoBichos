@@ -50,7 +50,21 @@ jobs:
       - name: Sincronizar jogo offline
         run: npx cap sync android
       - name: Compilar APK de instalação
-        run: cd android && ./gradlew assembleDebug
+        run: |
+          cd android
+          for attempt in 1 2 3 4; do
+            echo "Tentativa $attempt/4 de compilação do APK"
+            if ./gradlew --no-daemon --max-workers=2 --refresh-dependencies assembleDebug; then
+              exit 0
+            fi
+            if [ "$attempt" -lt 4 ]; then
+              wait_time=$((attempt * 30))
+              echo "Falha de dependência/rede. Nova tentativa em ${wait_time}s..."
+              sleep "$wait_time"
+            fi
+          done
+          echo "::error::A compilação falhou após 4 tentativas."
+          exit 1
       - name: Publicar APK como artefato
         uses: actions/upload-artifact@v4
         with:
