@@ -49,6 +49,22 @@ jobs:
         run: npx cap add android
       - name: Sincronizar jogo offline
         run: npx cap sync android
+      - name: Configurar espelho Maven Central para evitar HTTP 429
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          mirror = "maven { url 'https://maven-central.storage-download.googleapis.com/maven2/' }"
+          changed = 0
+          for path in Path('android').rglob('*.gradle'):
+              source = path.read_text()
+              updated = source.replace('mavenCentral()', mirror + "\\n        mavenCentral()")
+              if updated != source:
+                  path.write_text(updated)
+                  changed += 1
+                  print(f'Espelho Maven adicionado: {path}')
+          if changed == 0:
+              raise SystemExit('Nenhuma declaração mavenCentral() encontrada; interrompendo para evitar build sem espelho.')
+          PY
       - name: Compilar APK de instalação
         run: |
           cd android
