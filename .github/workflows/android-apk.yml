@@ -57,7 +57,7 @@ jobs:
           changed = 0
           for path in Path('android').rglob('*.gradle'):
               source = path.read_text()
-              updated = source.replace('mavenCentral()', mirror + "\\n        mavenCentral()")
+              updated = source.replace('mavenCentral()', mirror + "\n        mavenCentral()")
               if updated != source:
                   path.write_text(updated)
                   changed += 1
